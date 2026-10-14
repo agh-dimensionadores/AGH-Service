@@ -705,22 +705,16 @@ export async function crearStockMaquina(
     }
   } else if (esImportacion) {
     fechaImportacion = optionalDate(formData, "fechaImportacion");
-    if (!fechaImportacion) {
-      return { error: "La fecha de importación es obligatoria" };
-    }
-    despachoImportacion = str(formData, "despachoImportacion");
-    if (!despachoImportacion) {
-      return { error: "El despacho de importación es obligatorio" };
-    }
-    po = str(formData, "po");
-    if (!po) return { error: "El PO es obligatorio" };
-    origen = str(formData, "origen");
-    if (!origen) return { error: "El origen es obligatorio" };
+    despachoImportacion = optionalStr(formData, "despachoImportacion");
+    po = optionalStr(formData, "po");
+    origen = optionalStr(formData, "origen");
     const valorFoRaw = str(formData, "valorFo").replace(",", ".");
-    if (!valorFoRaw || Number.isNaN(Number(valorFoRaw))) {
-      return { error: "Indicá un Valor FO numérico válido" };
+    if (valorFoRaw) {
+      if (Number.isNaN(Number(valorFoRaw))) {
+        return { error: "Indicá un Valor FO numérico válido" };
+      }
+      valorFo = new Prisma.Decimal(valorFoRaw);
     }
-    valorFo = new Prisma.Decimal(valorFoRaw);
   } else {
     return { error: "Ese modelo no usa stock" };
   }

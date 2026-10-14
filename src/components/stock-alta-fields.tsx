@@ -80,38 +80,34 @@ export function StockAltaFields({
 
       {esImportacion ? (
         <>
-          <Field label="Fecha importación *">
+          <Field label="Fecha importación">
             <input
               name="fechaImportacion"
               type="date"
-              required
               className={inputClass}
             />
           </Field>
-          <Field label="Despacho importación *">
+          <Field label="Despacho importación">
             <input
               name="despachoImportacion"
-              required
               maxLength={100}
               className={inputClass}
             />
           </Field>
-          <Field label="PO *">
-            <input name="po" required maxLength={100} className={inputClass} />
+          <Field label="PO">
+            <input name="po" maxLength={100} className={inputClass} />
           </Field>
-          <Field label="Origen *">
+          <Field label="Origen">
             <input
               name="origen"
-              required
               maxLength={150}
               className={inputClass}
               placeholder="País / proveedor"
             />
           </Field>
-          <Field label="Valor FO *">
+          <Field label="Valor FO">
             <input
               name="valorFo"
-              required
               inputMode="decimal"
               className={inputClass}
               placeholder="0.00"
