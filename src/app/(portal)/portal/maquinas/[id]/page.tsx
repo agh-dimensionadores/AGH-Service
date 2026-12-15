@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { requireCliente } from "@/lib/auth";
 import { prismaPg } from "@/lib/prisma";
 import { MachineThumb } from "@/components/machine-thumb";
+import { marcaEsCubiscan } from "@/lib/marcas";
 import { PhotoGallery } from "@/components/image-lightbox";
 import {
   Badge,
@@ -121,7 +122,11 @@ export default async function PortalMaquinaPage({
               <dd className="text-white">{formatDate(unidad.fechaCompra)}</dd>
             </div>
             <div>
-              <dt className="text-[var(--ink-muted)]">Fecha de fabricación</dt>
+              <dt className="text-[var(--ink-muted)]">
+                {marcaEsCubiscan(unidad.maquina.marca)
+                  ? "Fecha de entrega"
+                  : "Fecha de fabricación"}
+              </dt>
               <dd className="mt-1 text-white">
                 {formatDate(unidad.fechaFabricacion)}
               </dd>

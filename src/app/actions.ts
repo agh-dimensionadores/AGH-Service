@@ -33,6 +33,7 @@ import {
 import { saveRemitoFotos, setNumeroRemito } from "@/lib/remito-fotos";
 import { saveOrdenCompraFotos } from "@/lib/orden-compra-fotos";
 import { saveStockPoImagen } from "@/lib/stock-po-imagen";
+import { saveCalibracionFotos } from "@/lib/stock-calibracion-fotos";
 import { getCliente, clienteLabel } from "@/lib/clientes";
 import {
   calibracionModeloLabel,
@@ -45,6 +46,7 @@ import {
 import { buildNumeroSerie, TIPOS_AGENDA_SIN_CLIENTE } from "@/lib/utils";
 import {
   marcaEsAgh,
+  marcaEsCubiscan,
   marcaEsImportacion,
   marcaUsaStock,
 } from "@/lib/marcas";
@@ -753,6 +755,9 @@ export async function crearStockMaquina(
     if (esImportacion) {
       await saveStockPoImagen(created.id, formData);
     }
+    if (marcaEsCubiscan(catalogo.marca)) {
+      await saveCalibracionFotos(created.id, formData);
+    }
   } catch (e) {
     const msg = e instanceof Error ? e.message : "";
     if (/unique|duplicate|numero_serie/i.test(msg)) {
@@ -793,6 +798,43 @@ export async function updateStockPoImagen(
   }
 
   await saveStockPoImagen(stockId, formData);
+
+  const paths = ["/maquinas/stock", "/maquinas"];
+  if (item.idClienteMaquina) paths.push(`/maquinas/${item.idClienteMaquina}`);
+  touch(...paths);
+}
+
+/** Fotos de calibración de un stock Cubiscan (también si ya está asignado). */
+export async function updateStockCalibracionFotos(
+  stockId: number,
+  formData: FormData
+): Promise<{ error: string } | void> {
+  await requireAdmin();
+  const item = await prismaPg.maquinaStock.findUnique({
+    where: { id: stockId },
+    select: {
+      id: true,
+      idClienteMaquina: true,
+      maquina: { select: { marca: true } },
+    },
+  });
+  if (!item) return { error: "Unidad de stock no encontrada" };
+  if (!marcaEsCubiscan(item.maquina.marca)) {
+    return { error: "Las fotos de calibración solo aplican a Cubiscan" };
+  }
+
+  const hasFile = formData
+    .getAll("fotosCalibracion")
+    .some((v) => v instanceof File && v.size > 0);
+  const wantsRemove = formData.getAll("quitarFotoCalibracion").some((v) => {
+    const n = Number(v);
+    return Number.isInteger(n) && n > 0;
+  });
+  if (!hasFile && !wantsRemove) {
+    return { error: "Elegí fotos de calibración o marcá las que querés quitar" };
+  }
+
+  await saveCalibracionFotos(stockId, formData);
 
   const paths = ["/maquinas/stock", "/maquinas"];
   if (item.idClienteMaquina) paths.push(`/maquinas/${item.idClienteMaquina}`);

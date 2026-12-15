@@ -10,6 +10,11 @@ export function marcaEsAgh(marca: string | null | undefined) {
   return n === "agh" || n.includes("agh");
 }
 
+export function marcaEsCubiscan(marca: string | null | undefined) {
+  const n = normalizeMarca(marca);
+  return n === "cubiscan" || n.includes("cubiscan");
+}
+
 /** Cubiscan / Conlida / Cubetape: stock con datos de importación. */
 export function marcaEsImportacion(marca: string | null | undefined) {
   const n = normalizeMarca(marca);

@@ -5,6 +5,7 @@ import {
   liberarMaquinaAlquiler,
   updateAlquilerFin,
   updateMaquina,
+  updateStockCalibracionFotos,
   updateStockPoImagen,
 } from "@/app/actions";
 import { DangerButton, GuardedForm, SubmitButton } from "@/components/form";
@@ -13,9 +14,11 @@ import { NumeroSerieConPrefijo } from "@/components/numero-serie-prefijo";
 import { UnidadFotosField } from "@/components/unidad-fotos-field";
 import { RemitoFotosField } from "@/components/remito-fotos-field";
 import { OrdenCompraFotosField } from "@/components/orden-compra-fotos-field";
+import { StockCalibracionFotosField } from "@/components/stock-calibracion-fotos-field";
 import { StockPoImagenField } from "@/components/stock-po-imagen-field";
 import { listRemitoFotos, getNumeroRemito } from "@/lib/remito-fotos";
 import { listOrdenCompraFotos } from "@/lib/orden-compra-fotos";
+import { listCalibracionFotos } from "@/lib/stock-calibracion-fotos";
 import { stockHasPoImagen } from "@/lib/stock-po-imagen";
 import { prismaPg } from "@/lib/prisma";
 import {
@@ -25,7 +28,7 @@ import {
   clienteLabel,
 } from "@/lib/clientes";
 import { MachineThumb } from "@/components/machine-thumb";
-import { marcaEsAgh, marcaEsImportacion } from "@/lib/marcas";
+import { marcaEsAgh, marcaEsCubiscan, marcaEsImportacion } from "@/lib/marcas";
 import {
   Badge,
   EmptyState,
@@ -121,6 +124,10 @@ export default async function MaquinaDetallePage({
     }));
 
   const tienePoImagen = stock ? await stockHasPoImagen(stock.id) : false;
+  const fotosCalibracion =
+    stock && marcaEsCubiscan(unidad.maquina.marca)
+      ? await listCalibracionFotos(stock.id)
+      : [];
   const cliente = await getCliente(unidad.idCliente);
   const update = updateMaquina.bind(null, unidad.id);
   const remove = deleteMaquina.bind(null, unidad.id);
@@ -133,6 +140,7 @@ export default async function MaquinaDetallePage({
   );
   const esAgh = marcaEsAgh(unidad.maquina.marca);
   const esImportacion = marcaEsImportacion(unidad.maquina.marca);
+  const esCubiscan = marcaEsCubiscan(unidad.maquina.marca);
   const hayDatosStock =
     stock &&
     (esAgh
@@ -329,7 +337,11 @@ export default async function MaquinaDetallePage({
                   />
                 </Field>
               ) : null}
-              <Field label="Fecha de fabricación">
+              <Field
+                label={
+                  esCubiscan ? "Fecha de entrega" : "Fecha de fabricación"
+                }
+              >
                 <input
                   name="fechaFabricacion"
                   type="date"
@@ -485,6 +497,21 @@ export default async function MaquinaDetallePage({
                   />
                   <div className="mt-3">
                     <SubmitButton>Guardar imagen de boleta</SubmitButton>
+                  </div>
+                </GuardedForm>
+              ) : null}
+              {esCubiscan && stock ? (
+                <GuardedForm
+                  action={updateStockCalibracionFotos.bind(null, stock.id)}
+                  className="mt-4"
+                >
+                  <StockCalibracionFotosField
+                    stockId={stock.id}
+                    existing={fotosCalibracion}
+                    compact
+                  />
+                  <div className="mt-3">
+                    <SubmitButton>Guardar calibración</SubmitButton>
                   </div>
                 </GuardedForm>
               ) : null}

@@ -12,7 +12,7 @@ export default function NuevaMaquinaPage() {
   return (
     <div>
       <PageHeader
-        title="Agregar máquina"
+        title="Agregar modelo"
         description="Creá un modelo en el catálogo. Podés subir una foto propia; si no, CubiScan 100/110/150/200/325 y AGH ODC/PDC/PDL usan una foto por defecto."
         action={<SecondaryLink href="/maquinas">Volver</SecondaryLink>}
       />

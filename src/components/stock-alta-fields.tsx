@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { StockCalibracionFotosField } from "@/components/stock-calibracion-fotos-field";
 import { StockPoImagenField } from "@/components/stock-po-imagen-field";
 import { Field, inputClass } from "@/components/ui";
-import { marcaEsAgh, marcaEsImportacion } from "@/lib/marcas";
+import { marcaEsAgh, marcaEsCubiscan, marcaEsImportacion } from "@/lib/marcas";
 import { seriePrefixFromModelo } from "@/lib/utils";
 
 export type StockCatalogoOption = {
@@ -25,6 +26,7 @@ export function StockAltaFields({
   );
   const esAgh = marcaEsAgh(selected?.marca);
   const esImportacion = marcaEsImportacion(selected?.marca);
+  const esCubiscan = marcaEsCubiscan(selected?.marca);
   const prefix = seriePrefixFromModelo(selected?.modelo);
   const serieEnabled = Boolean(catalogoId) && (esAgh || esImportacion);
 
@@ -114,6 +116,7 @@ export function StockAltaFields({
             />
           </Field>
           <StockPoImagenField />
+          {esCubiscan ? <StockCalibracionFotosField /> : null}
         </>
       ) : null}
 

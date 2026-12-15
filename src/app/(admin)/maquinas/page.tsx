@@ -193,7 +193,7 @@ export default async function MaquinasPage({
         description="Buscá por marca, modelo, cliente, nro. de serie o sitio."
         action={
           <div className="flex flex-wrap gap-2">
-            <PrimaryLink href="/maquinas/nueva">Agregar máquina</PrimaryLink>
+            <PrimaryLink href="/maquinas/nueva">Agregar modelo</PrimaryLink>
             <SecondaryLink href="/maquinas/stock">Stock</SecondaryLink>
             <SecondaryLink href="/maquinas/asignar">Asignar</SecondaryLink>
           </div>
@@ -324,7 +324,7 @@ export default async function MaquinasPage({
               ) : verFavoritas && !marcaActiva ? (
                 <PrimaryLink href="/configuracion">Ir a Configuración</PrimaryLink>
               ) : (
-                <PrimaryLink href="/maquinas/nueva">Agregar máquina</PrimaryLink>
+                <PrimaryLink href="/maquinas/nueva">Agregar modelo</PrimaryLink>
               )
             }
           />

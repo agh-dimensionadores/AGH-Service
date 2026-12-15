@@ -6,7 +6,7 @@ import { AsignacionModalidadFields } from "@/components/asignacion-modalidad";
 import { IconSearch } from "@/components/icons";
 import { Field, inputClass } from "@/components/ui";
 import { MachineThumb } from "@/components/machine-thumb";
-import { marcaEsAgh, marcaUsaStock } from "@/lib/marcas";
+import { marcaEsAgh, marcaEsCubiscan, marcaUsaStock } from "@/lib/marcas";
 import { seriePrefixFromModelo } from "@/lib/utils";
 
 export type CatalogoOption = {
@@ -44,20 +44,32 @@ export function AsignacionCatalogoYSerie({
   catalogo,
   stockDisponible,
   defaultCatalogoId,
+  defaultStockId,
 }: {
   catalogo: CatalogoOption[];
   stockDisponible: StockOption[];
   defaultCatalogoId?: string;
+  defaultStockId?: string;
 }) {
-  const initial =
-    defaultCatalogoId &&
-    catalogo.some((c) => String(c.idmachine) === defaultCatalogoId)
+  const stockInicial = defaultStockId
+    ? stockDisponible.find((s) => String(s.id) === defaultStockId)
+    : undefined;
+  const initial = stockInicial
+    ? String(stockInicial.idMaquina)
+    : defaultCatalogoId &&
+        catalogo.some((c) => String(c.idmachine) === defaultCatalogoId)
       ? defaultCatalogoId
       : "";
   const [q, setQ] = useState("");
   const [catalogoId, setCatalogoId] = useState(initial);
-  const [digits, setDigits] = useState("");
-  const [stockId, setStockId] = useState("");
+  const [digits, setDigits] = useState(() => {
+    if (!stockInicial?.numeroSerie) return "";
+    const cat = catalogo.find((c) => c.idmachine === stockInicial.idMaquina);
+    return digitsFromSerie(cat?.modelo, stockInicial.numeroSerie);
+  });
+  const [stockId, setStockId] = useState(
+    stockInicial ? String(stockInicial.id) : ""
+  );
 
   const selected = useMemo(
     () => catalogo.find((c) => String(c.idmachine) === catalogoId) ?? null,
@@ -395,6 +407,16 @@ export function AsignacionCatalogoYSerie({
       ) : (
         <AsignacionModalidadFields />
       )}
+
+      <Field
+        label={
+          marcaEsCubiscan(selected?.marca)
+            ? "Fecha de entrega"
+            : "Fecha de fabricación"
+        }
+      >
+        <input name="fechaFabricacion" type="date" className={inputClass} />
+      </Field>
     </>
   );
 }

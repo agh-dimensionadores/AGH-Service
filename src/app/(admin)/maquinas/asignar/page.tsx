@@ -20,9 +20,13 @@ export const dynamic = "force-dynamic";
 export default async function AsignarMaquinaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ clienteId?: string; catalogoId?: string }>;
+  searchParams: Promise<{
+    clienteId?: string;
+    catalogoId?: string;
+    stockId?: string;
+  }>;
 }) {
-  const { clienteId, catalogoId } = await searchParams;
+  const { clienteId, catalogoId, stockId } = await searchParams;
   const [clientes, catalogo, stockDisponible] = await Promise.all([
     listClientes(),
     prismaPg.maquina.findMany({
@@ -118,6 +122,7 @@ export default async function AsignarMaquinaPage({
               catalogo={catalogoForClient}
               stockDisponible={stockForClient}
               defaultCatalogoId={catalogoId}
+              defaultStockId={stockId}
             />
 
             <Field label="Cliente *">
@@ -154,13 +159,6 @@ export default async function AsignarMaquinaPage({
                 className={inputClass}
                 placeholder="Nro. de remito de entrega"
                 autoComplete="off"
-              />
-            </Field>
-            <Field label="Fecha de fabricación">
-              <input
-                name="fechaFabricacion"
-                type="date"
-                className={inputClass}
               />
             </Field>
             <Field label="Sitio / ubicación">

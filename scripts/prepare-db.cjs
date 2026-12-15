@@ -283,6 +283,21 @@ async function ensureTables() {
       ADD COLUMN IF NOT EXISTS po_imagen BYTEA,
       ADD COLUMN IF NOT EXISTS po_imagen_mime VARCHAR(50)
   `);
+  await db.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS maquinas_stock_calibracion_fotos (
+      id SERIAL PRIMARY KEY,
+      id_stock INTEGER NOT NULL
+        REFERENCES maquinas_stock(id) ON DELETE CASCADE,
+      imagen BYTEA NOT NULL,
+      imagen_mime VARCHAR(50) NOT NULL,
+      orden INTEGER NOT NULL DEFAULT 0,
+      creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+  await db.$executeRawUnsafe(`
+    CREATE INDEX IF NOT EXISTS maquinas_stock_calibracion_fotos_stock_idx
+      ON maquinas_stock_calibracion_fotos (id_stock)
+  `);
 }
 
 async function seedIfNeeded() {
