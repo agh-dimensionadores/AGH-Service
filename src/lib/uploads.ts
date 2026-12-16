@@ -5,6 +5,7 @@ export const MAX_FOTO_UNIDAD_BYTES = 2 * 1024 * 1024;
 export const MAX_FOTOS_UNIDAD = 8;
 export const MAX_FOTOS_REMITO = 6;
 export const MAX_FOTOS_ORDEN_COMPRA = 3;
+export const MAX_PDF_ORDEN_COMPRA_BYTES = 8 * 1024 * 1024;
 export const MAX_FOTOS_CALIBRACION = 5;
 export const MAX_FOTO_SOLICITUD_BYTES = 2 * 1024 * 1024;
 export const MAX_FOTOS_SOLICITUD = 6;
@@ -79,6 +80,39 @@ export async function readUploadedImage(
   }
 
   return { bytes, mime };
+}
+
+function isPdf(bytes: Uint8Array) {
+  return (
+    bytes.length >= 5 &&
+    bytes[0] === 0x25 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x44 &&
+    bytes[3] === 0x46 &&
+    bytes[4] === 0x2d
+  );
+}
+
+/** Imagen o PDF de la orden de compra. */
+export async function readUploadedOrdenCompra(
+  file: File | null
+): Promise<UploadedImage | null> {
+  if (!file || file.size === 0) return null;
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const parecePdf =
+    file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+  if (isPdf(bytes)) {
+    if (file.size > MAX_PDF_ORDEN_COMPRA_BYTES) {
+      throw new Error("El PDF no puede superar 8 MB");
+    }
+    return { bytes, mime: "application/pdf" };
+  }
+  if (parecePdf) {
+    throw new Error("El PDF no es válido.");
+  }
+
+  return readUploadedImage(file, MAX_FOTO_UNIDAD_BYTES);
 }
 
 /** URL con versionado para evitar caché del navegador al cambiar la foto. */

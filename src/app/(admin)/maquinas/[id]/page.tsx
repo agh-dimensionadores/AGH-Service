@@ -74,10 +74,10 @@ export default async function MaquinaDetallePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ alquiler?: string; ok?: string }>;
+  searchParams: Promise<{ alquiler?: string; ok?: string; volver?: string }>;
 }) {
   const { id: idParam } = await params;
-  const { alquiler: alquilerMsg, ok } = await searchParams;
+  const { alquiler: alquilerMsg, ok, volver } = await searchParams;
   const id = Number(idParam);
   if (!Number.isInteger(id)) notFound();
 
@@ -160,7 +160,15 @@ export default async function MaquinaDetallePage({
         description={`Nro. serie ${unidad.numeroSerie} · Cliente: ${clienteLabel(cliente)} · ${esAlquiler ? "Alquiler" : "Venta"}${liberada ? " · Liberada" : ""}`}
         action={
           <div className="flex flex-wrap gap-2">
-            <SecondaryLink href="/maquinas">Volver</SecondaryLink>
+            <SecondaryLink
+              href={
+                volver === "cliente"
+                  ? `/clientes/${unidad.idCliente}`
+                  : "/maquinas"
+              }
+            >
+              Volver
+            </SecondaryLink>
             {!liberada ? (
               <PrimaryLink href={`/mantenimientos/nuevo?maquinaId=${unidad.id}`}>
                 Nuevo trabajo

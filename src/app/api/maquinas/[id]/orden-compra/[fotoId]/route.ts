@@ -18,10 +18,14 @@ export async function GET(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  return new NextResponse(foto.imagen, {
-    headers: {
-      "Content-Type": foto.imagenMime || "image/jpeg",
-      "Cache-Control": "private, max-age=3600",
-    },
-  });
+  const mime = foto.imagenMime || "image/jpeg";
+  const headers: Record<string, string> = {
+    "Content-Type": mime,
+    "Cache-Control": "private, max-age=3600",
+  };
+  if (mime === "application/pdf") {
+    headers["Content-Disposition"] = 'inline; filename="orden-compra.pdf"';
+  }
+
+  return new NextResponse(foto.imagen, { headers });
 }

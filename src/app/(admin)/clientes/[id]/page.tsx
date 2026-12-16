@@ -214,7 +214,7 @@ export default async function ClienteDetallePage({
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <Link
-                          href={`/maquinas/${unidad.id}`}
+                          href={`/maquinas/${unidad.id}?volver=cliente`}
                           className="font-medium text-[var(--accent)] hover:underline"
                         >
                           {machineName(unidad)}

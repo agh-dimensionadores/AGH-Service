@@ -1,12 +1,8 @@
 import { Prisma } from "@prisma/client-pg";
 import { prismaPg } from "@/lib/prisma";
-import {
-  MAX_FOTO_UNIDAD_BYTES,
-  MAX_FOTOS_ORDEN_COMPRA,
-  readUploadedImage,
-} from "@/lib/uploads";
+import { MAX_FOTOS_ORDEN_COMPRA, readUploadedOrdenCompra } from "@/lib/uploads";
 
-export type OrdenCompraFotoMeta = { id: number };
+export type OrdenCompraFotoMeta = { id: number; mime: string };
 
 export async function ensureOrdenCompraFotosTable() {
   await prismaPg.$executeRawUnsafe(`
@@ -31,7 +27,7 @@ export async function listOrdenCompraFotos(
 ): Promise<OrdenCompraFotoMeta[]> {
   await ensureOrdenCompraFotosTable();
   return prismaPg.$queryRaw<OrdenCompraFotoMeta[]>`
-    SELECT id
+    SELECT id, imagen_mime AS mime
     FROM clientes_maquinas_oc_fotos
     WHERE id_cliente_maquina = ${idClienteMaquina}
     ORDER BY orden ASC, id ASC
@@ -88,7 +84,7 @@ export async function saveOrdenCompraFotos(
 
   let ordenN = remaining;
   for (const file of files) {
-    const image = await readUploadedImage(file, MAX_FOTO_UNIDAD_BYTES);
+    const image = await readUploadedOrdenCompra(file);
     if (!image) continue;
     await prismaPg.$executeRaw`
       INSERT INTO clientes_maquinas_oc_fotos

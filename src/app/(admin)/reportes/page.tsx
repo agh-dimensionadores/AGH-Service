@@ -392,6 +392,43 @@ export default async function ReportesPage({
           </div>
         )}
       </section>
+
+      <section className="card mt-4 p-5">
+        <h2 className="brand-font text-lg font-semibold text-white">
+          Máquinas por cliente
+        </h2>
+        <p className="mt-1 max-w-2xl text-sm text-[var(--ink-muted)]">
+          Excel con el cliente, la marca, el modelo, el nro. de serie, el sitio,
+          el nro. de orden de compra, la fecha de compra y, en Cubiscan, la
+          fecha de entrega.
+        </p>
+        <form
+          action="/api/reportes/maquinas-cliente"
+          method="get"
+          className="mt-4 flex flex-wrap items-end gap-3"
+        >
+          <label className="block">
+            <span className="mb-1.5 block text-sm text-[var(--ink-muted)]">
+              Cliente
+            </span>
+            <select
+              name="cliente"
+              defaultValue={data.clienteId ? String(data.clienteId) : ""}
+              className="field-input w-auto min-w-[220px] py-2"
+            >
+              <option value="">Todos los clientes</option>
+              {data.clientes.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit" className="btn-primary">
+            Descargar Excel
+          </button>
+        </form>
+      </section>
     </div>
   );
 }
