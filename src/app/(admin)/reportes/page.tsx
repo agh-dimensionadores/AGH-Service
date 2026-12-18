@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { EstadoSplit, RankBars, TrendChart } from "@/components/reportes-charts";
+import { MaquinasClienteExportFields } from "@/components/maquinas-cliente-export-fields";
 import {
   IconAlert,
   IconCheck,
@@ -14,7 +15,6 @@ import {
   reportesHref,
   PERIODOS,
 } from "@/lib/reportes";
-import { MAQUINAS_CLIENTE_CAMPOS } from "@/lib/reportes-maquinas-cliente";
 import { formatDate, formatMoney, labelCountdown, labelEstado } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -399,8 +399,9 @@ export default async function ReportesPage({
           Máquinas por cliente
         </h2>
         <p className="mt-1 max-w-2xl text-sm text-[var(--ink-muted)]">
-          Elegí el cliente y qué columnas incluir en el Excel. La fecha de
-          entrega solo se completa en equipos Cubiscan.
+          Podés bajar el Excel de todos los clientes o de uno solo, y elegir qué
+          columnas incluir. Fecha de entrega: Cubiscan (fecha de entrega) y AGH
+          (fecha de compra/asignación).
         </p>
         <form
           action="/api/reportes/maquinas-cliente"
@@ -414,7 +415,7 @@ export default async function ReportesPage({
               </span>
               <select
                 name="cliente"
-                defaultValue={data.clienteId ? String(data.clienteId) : ""}
+                defaultValue=""
                 className="field-input w-auto min-w-[220px] py-2"
               >
                 <option value="">Todos los clientes</option>
@@ -430,28 +431,7 @@ export default async function ReportesPage({
             </button>
           </div>
 
-          <fieldset>
-            <legend className="mb-2 text-sm text-[var(--ink-muted)]">
-              Columnas del Excel
-            </legend>
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {MAQUINAS_CLIENTE_CAMPOS.map((campo) => (
-                <label
-                  key={campo.id}
-                  className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[var(--line)] bg-[rgba(255,255,255,0.02)] px-3 py-2.5 hover:border-[rgba(182,255,59,0.35)]"
-                >
-                  <input
-                    type="checkbox"
-                    name="campo"
-                    value={campo.id}
-                    defaultChecked={campo.defaultOn}
-                    className="h-4 w-4 shrink-0 accent-[var(--accent)]"
-                  />
-                  <span className="text-sm text-white">{campo.header}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <MaquinasClienteExportFields />
         </form>
       </section>
     </div>

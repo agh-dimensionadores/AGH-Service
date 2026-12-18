@@ -3,7 +3,7 @@ import ExcelJS from "exceljs";
 import { getSession } from "@/lib/auth";
 import { prismaPg } from "@/lib/prisma";
 import { clienteLabel } from "@/lib/clientes";
-import { marcaEsCubiscan } from "@/lib/marcas";
+import { marcaEsAgh, marcaEsCubiscan } from "@/lib/marcas";
 import {
   maquinasClienteColumnas,
   resolveMaquinasClienteCampos,
@@ -77,26 +77,37 @@ export async function GET(req: NextRequest) {
   });
 
   const rows: Row[] = unidades
-    .map((unidad) => ({
-      cliente: clienteLabel(unidad.cliente),
-      marca: unidad.maquina.marca?.trim() || "",
-      modelo: unidad.maquina.modelo?.trim() || "",
-      serie: unidad.numeroSerie,
-      sitio: unidad.sitio?.trim() || "",
-      direccion: unidad.direccion?.trim() || "",
-      ordenCompra: unidad.ordenCompra?.trim() || "",
-      numeroRemito: unidad.numeroRemito?.trim() || "",
-      fecha: fechaCompra(unidad.fechaCompra),
-      entrega: marcaEsCubiscan(unidad.maquina.marca)
+    .map((unidad) => {
+      const esAgh = marcaEsAgh(unidad.maquina.marca);
+      const esCubiscan = marcaEsCubiscan(unidad.maquina.marca);
+      // Cubiscan: entrega = fechaFabricacion. AGH: la entrega al cliente
+      // se carga como fecha de compra, y en el Excel va en "Fecha de entrega".
+      const fecha = esAgh ? "" : fechaCompra(unidad.fechaCompra);
+      const entrega = esCubiscan
         ? fechaCompra(unidad.fechaFabricacion)
-        : "",
-      modalidad: labelModalidad(unidad.modalidad),
-      anydesk: unidad.anydesk?.trim() || "",
-      serieCompu: unidad.serieCompu?.trim() || "",
-      serieCamara: unidad.serieCamara?.trim() || "",
-      serieEcoflow: unidad.serieEcoflow?.trim() || "",
-      seriePistola: unidad.seriePistola?.trim() || "",
-    }))
+        : esAgh
+          ? fechaCompra(unidad.fechaCompra)
+          : "";
+
+      return {
+        cliente: clienteLabel(unidad.cliente),
+        marca: unidad.maquina.marca?.trim() || "",
+        modelo: unidad.maquina.modelo?.trim() || "",
+        serie: unidad.numeroSerie,
+        sitio: unidad.sitio?.trim() || "",
+        direccion: unidad.direccion?.trim() || "",
+        ordenCompra: unidad.ordenCompra?.trim() || "",
+        numeroRemito: unidad.numeroRemito?.trim() || "",
+        fecha,
+        entrega,
+        modalidad: labelModalidad(unidad.modalidad),
+        anydesk: unidad.anydesk?.trim() || "",
+        serieCompu: unidad.serieCompu?.trim() || "",
+        serieCamara: unidad.serieCamara?.trim() || "",
+        serieEcoflow: unidad.serieEcoflow?.trim() || "",
+        seriePistola: unidad.seriePistola?.trim() || "",
+      };
+    })
     .sort((a, b) => {
       const byCliente = a.cliente.localeCompare(b.cliente, "es");
       if (byCliente !== 0) return byCliente;
