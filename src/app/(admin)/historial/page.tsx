@@ -18,7 +18,9 @@ export default async function HistorialPage() {
     include: { instalacion: { include: { maquina: true } } },
   });
   const clientesMap = await getClientesMap(
-    actividad.map((item) => item.instalacion.idCliente)
+    actividad
+      .map((item) => item.instalacion?.idCliente)
+      .filter((id): id is number => id != null)
   );
 
   return (
@@ -44,9 +46,16 @@ export default async function HistorialPage() {
                 </Badge>
               </div>
               <p className="mt-1 text-sm text-[var(--ink-muted)]">
-                {machineName(item.instalacion)} ·{" "}
-                {clienteLabel(clientesMap.get(item.instalacion.idCliente))} ·{" "}
-                {formatDateTime(item.solicitado)}
+                {item.instalacion
+                  ? machineName(item.instalacion)
+                  : "Sin equipo"}{" "}
+                ·{" "}
+                {item.instalacion
+                  ? clienteLabel(
+                      clientesMap.get(item.instalacion.idCliente)
+                    )
+                  : item.empresaTemp?.trim() || "Empresa provisional"}{" "}
+                · {formatDateTime(item.solicitado)}
               </p>
             </li>
           ))}
