@@ -8,6 +8,15 @@ export type ActionResult = { error: string } | void | undefined;
 
 type ServerAction = (formData: FormData) => ActionResult | Promise<ActionResult>;
 
+/** React tipa formAction como void; nuestras actions pueden devolver { error }. */
+function toFormAction(
+  action: ServerAction
+): (formData: FormData) => void | Promise<void> {
+  return (formData) => {
+    return Promise.resolve(action(formData)).then(() => undefined);
+  };
+}
+
 function friendlyActionError(err: unknown): string {
   const message =
     err instanceof Error && err.message
@@ -146,7 +155,7 @@ export function SubmitButton({
       type="submit"
       disabled={pending}
       className={className}
-      formAction={formAction}
+      formAction={formAction ? toFormAction(formAction) : undefined}
       name={name}
       value={value}
       onClick={(e) => {
@@ -182,7 +191,7 @@ export function DangerButton({
       formAction={(formData) => {
         if (locked.current || pending) return;
         locked.current = true;
-        return formAction(formData);
+        return toFormAction(formAction)(formData);
       }}
     >
       {pending ? pendingLabel : children}

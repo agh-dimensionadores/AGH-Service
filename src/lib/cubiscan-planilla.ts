@@ -165,7 +165,10 @@ export function copyPlanillaSurveyFields(
   source: CubiscanOrdenPayload
 ) {
   for (const key of PLANILLA_SURVEY_FIELDS) {
-    target[key] = source[key];
+    // Asignación por clave union: TS estrecha mal el tipo de valor.
+    (target as unknown as Record<string, CubiscanOrdenPayload[typeof key]>)[
+      key
+    ] = source[key];
   }
 }
 
@@ -183,7 +186,7 @@ export function emptyCubiscanPayload(
     cliente: defaults.cliente ?? "",
     numeroSerie: defaults.numeroSerie ?? "",
     embalaje: defaults.embalaje ?? false,
-    instalacion: defaults.instalacion ?? "",
+    instalacion: defaults.instalacion ?? ("" as const),
     mantenimientoTipo: defaults.mantenimientoTipo ?? "correctivo",
     checks: defaults.checks ?? {},
     comentarios: defaults.comentarios ?? "",

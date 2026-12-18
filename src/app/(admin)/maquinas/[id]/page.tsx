@@ -580,8 +580,18 @@ export default async function MaquinaDetallePage({
                   <SubmitButton>Actualizar fin / comentario</SubmitButton>
                 </div>
               </GuardedForm>
-              <form action={liberar} className="mt-4 border-t border-[var(--line)] pt-4">
-                <DangerButton formAction={liberar} pendingLabel="Liberando…">
+              <form
+                action={async () => {
+                  await liberar();
+                }}
+                className="mt-4 border-t border-[var(--line)] pt-4"
+              >
+                <DangerButton
+                  formAction={async () => {
+                    await liberar();
+                  }}
+                  pendingLabel="Liberando…"
+                >
                   Liberar y devolver a stock
                 </DangerButton>
                 <p className="mt-2 text-xs text-[var(--ink-muted)]">

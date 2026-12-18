@@ -17,7 +17,7 @@ export async function GET(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  return new NextResponse(foto.imagen, {
+  return new NextResponse(new Uint8Array(foto.imagen), {
     headers: {
       "Content-Type": foto.imagenMime || "image/jpeg",
       "Cache-Control": "private, max-age=3600",

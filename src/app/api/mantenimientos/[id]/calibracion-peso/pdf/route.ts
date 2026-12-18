@@ -41,6 +41,12 @@ export async function GET(
       );
     }
 
+    if (!orden.mantenimiento.instalacion) {
+      return NextResponse.json(
+        { error: "Este trabajo no tiene equipo asignado" },
+        { status: 404 }
+      );
+    }
     const maquina = orden.mantenimiento.instalacion.maquina;
     if (!calibracionPesoAplica(maquina.marca, maquina.modelo)) {
       return NextResponse.json(

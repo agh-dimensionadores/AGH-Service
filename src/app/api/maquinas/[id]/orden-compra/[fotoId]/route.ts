@@ -27,5 +27,5 @@ export async function GET(
     headers["Content-Disposition"] = 'inline; filename="orden-compra.pdf"';
   }
 
-  return new NextResponse(foto.imagen, { headers });
+  return new NextResponse(new Uint8Array(foto.imagen), { headers });
 }

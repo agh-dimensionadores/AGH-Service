@@ -68,10 +68,13 @@ export default async function PortalHistorialPage({
             </thead>
             <tbody>
               {items.map((item) => {
-                const kind = planillaKind(
-                  item.instalacion.maquina.marca,
-                  item.instalacion.maquina.modelo
-                );
+                const instalacion = item.instalacion;
+                const kind = instalacion
+                  ? planillaKind(
+                      instalacion.maquina.marca,
+                      instalacion.maquina.modelo
+                    )
+                  : null;
                 const puedeEncuesta =
                   item.estado === "cerrado" &&
                   Boolean(kind) &&
@@ -97,7 +100,9 @@ export default async function PortalHistorialPage({
                       </Link>
                     ) : null}
                   </td>
-                  <td>{machineName(item.instalacion)}</td>
+                  <td>
+                    {instalacion ? machineName(instalacion) : "Sin equipo"}
+                  </td>
                   <td>{formatDate(item.solicitado)}</td>
                   <td>
                     <Badge tone={estadoTone(item.estado)}>

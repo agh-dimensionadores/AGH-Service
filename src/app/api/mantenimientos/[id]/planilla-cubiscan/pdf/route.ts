@@ -50,6 +50,12 @@ export async function GET(
     );
     payload.comentarios = stripPlanillaBoilerplate(payload.comentarios);
     const instalacion = orden.mantenimiento.instalacion;
+    if (!instalacion) {
+      return NextResponse.json(
+        { error: "Este trabajo no tiene equipo asignado" },
+        { status: 404 }
+      );
+    }
     const cliente = await getCliente(instalacion.idCliente);
     payload.cliente = clienteLabel(cliente);
     payload.numeroSerie = instalacion.numeroSerie;
@@ -59,8 +65,8 @@ export async function GET(
     );
     const kind =
       planillaKind(
-        orden.mantenimiento.instalacion.maquina.marca,
-        orden.mantenimiento.instalacion.maquina.modelo
+        instalacion.maquina.marca,
+        instalacion.maquina.modelo
       ) ?? "cubiscan";
     const fotos = (orden.fotos ?? []).map((f) => Buffer.from(f.imagen));
     const pdf = await Promise.race([

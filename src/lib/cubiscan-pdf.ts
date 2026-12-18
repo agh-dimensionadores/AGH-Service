@@ -131,7 +131,7 @@ function tryImage(
   try {
     doc.image(file, x, y, {
       fit,
-      align: align ?? "left",
+      ...(align && align !== "left" ? { align } : {}),
       valign: "center",
     });
     return true;

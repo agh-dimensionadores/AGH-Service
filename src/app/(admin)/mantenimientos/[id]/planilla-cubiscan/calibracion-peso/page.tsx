@@ -35,7 +35,7 @@ export default async function CalibracionPesoPage({
       ordenCubiscan: true,
     },
   });
-  if (!item) notFound();
+  if (!item?.instalacion) notFound();
 
   const maquina = item.instalacion.maquina;
   const kind = planillaKind(maquina.marca, maquina.modelo);

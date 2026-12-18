@@ -99,9 +99,9 @@ export default async function MantenimientoDetallePage({
       <PageHeader
         title={mantenimientoTitulo(item)}
         description={
-          sinEquipo
-            ? `${item.tipo} · ${empresaLabel}`
-            : `${item.tipo} · ${machineName(item.instalacion)} · ${empresaLabel}`
+          item.instalacion
+            ? `${item.tipo} · ${machineName(item.instalacion)} · ${empresaLabel}`
+            : `${item.tipo} · ${empresaLabel}`
         }
         action={
           <div className="flex flex-wrap gap-2">
@@ -135,7 +135,7 @@ export default async function MantenimientoDetallePage({
             {sinEquipo ? "Agenda provisional" : "Pedido del cliente"}
           </p>
           <dl className="mt-3 grid gap-3 sm:grid-cols-2">
-            {sinEquipo ? (
+            {!item.instalacion ? (
               <div className="sm:col-span-2">
                 <dt className="text-xs text-[var(--ink-muted)]">Empresa</dt>
                 <dd className="mt-0.5 text-sm text-white">{empresaLabel}</dd>
@@ -156,7 +156,7 @@ export default async function MantenimientoDetallePage({
                   </Link>
                   <span className="text-[var(--ink-muted)]">
                     {" "}
-                    · Serie {item.instalacion!.numeroSerie}
+                    · Serie {item.instalacion.numeroSerie}
                   </span>
                 </dd>
               </div>

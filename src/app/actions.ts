@@ -1376,6 +1376,9 @@ async function loadCubiscanMantenimiento(id: number) {
     },
   });
   if (!item) throw new Error("Mantenimiento no encontrado");
+  if (!item.instalacion) {
+    throw new Error("Este trabajo no tiene equipo asignado");
+  }
   const kind = planillaKind(
     item.instalacion.maquina.marca,
     item.instalacion.maquina.modelo
@@ -1383,7 +1386,7 @@ async function loadCubiscanMantenimiento(id: number) {
   if (!kind) {
     throw new Error("Esta planilla solo aplica a equipos CubiScan, ODC o PDC");
   }
-  return item;
+  return { ...item, instalacion: item.instalacion };
 }
 
 function resolveFirmas(
@@ -1709,7 +1712,7 @@ async function loadMantenimientoEncuestaCliente(
       ordenCubiscan: true,
     },
   });
-  if (!item) throw new Error("Trabajo no encontrado");
+  if (!item?.instalacion) throw new Error("Trabajo no encontrado");
   if (item.instalacion.idCliente !== clienteId) {
     throw new Error("No autorizado");
   }
@@ -1727,7 +1730,7 @@ async function loadMantenimientoEncuestaCliente(
   if (item.ordenCubiscan.emailEnviadoEn) {
     throw new Error("La orden ya fue enviada y la encuesta está cerrada");
   }
-  return { item, kind };
+  return { item: { ...item, instalacion: item.instalacion }, kind };
 }
 
 /** Encuesta de servicio completada por el cliente en el portal. */
@@ -1964,6 +1967,9 @@ export async function reenviarPlanillaCubiscan(
     },
   });
   if (!orden) throw new Error("No hay planilla para este trabajo");
+  if (!orden.mantenimiento.instalacion) {
+    throw new Error("Este trabajo no tiene equipo asignado");
+  }
 
   const destinos = emailDestinosFromFormOrStored(formData, orden.emailDestino);
   if (!destinos.length) {

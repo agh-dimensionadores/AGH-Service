@@ -30,7 +30,9 @@ export default async function PortalEncuestaPage({
       ordenCubiscan: true,
     },
   });
-  if (!item || item.instalacion.idCliente !== session.clienteId) notFound();
+  if (!item?.instalacion || item.instalacion.idCliente !== session.clienteId) {
+    notFound();
+  }
 
   const kind = planillaKind(
     item.instalacion.maquina.marca,
