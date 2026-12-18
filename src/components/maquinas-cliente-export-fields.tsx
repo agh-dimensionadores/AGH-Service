@@ -1,7 +1,10 @@
 "use client";
 
 import { useRef } from "react";
-import { MAQUINAS_CLIENTE_CAMPOS } from "@/lib/reportes-maquinas-cliente";
+import {
+  MAQUINAS_CLIENTE_CAMPOS,
+  type MaquinasClienteCampoId,
+} from "@/lib/reportes-maquinas-cliente";
 
 export function MaquinasClienteExportFields() {
   const rootRef = useRef<HTMLFieldSetElement>(null);
@@ -19,15 +22,13 @@ export function MaquinasClienteExportFields() {
   function setDefaults() {
     const root = rootRef.current;
     if (!root) return;
-    const defaults = new Set(
+    const defaults = new Set<MaquinasClienteCampoId>(
       MAQUINAS_CLIENTE_CAMPOS.filter((c) => c.defaultOn).map((c) => c.id)
     );
     root
       .querySelectorAll<HTMLInputElement>('input[type="checkbox"][name="campo"]')
       .forEach((input) => {
-        input.checked = defaults.has(
-          input.value as (typeof MAQUINAS_CLIENTE_CAMPOS)[number]["id"]
-        );
+        input.checked = defaults.has(input.value as MaquinasClienteCampoId);
       });
   }
 
