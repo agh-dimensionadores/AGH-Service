@@ -4,6 +4,11 @@ import { getSession } from "@/lib/auth";
 import { prismaPg } from "@/lib/prisma";
 import { clienteLabel } from "@/lib/clientes";
 import { marcaEsCubiscan } from "@/lib/marcas";
+import {
+  maquinasClienteColumnas,
+  resolveMaquinasClienteCampos,
+  type MaquinasClienteCampoId,
+} from "@/lib/reportes-maquinas-cliente";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -25,6 +30,14 @@ function fileSlug(value: string) {
   return slug || "clientes";
 }
 
+function labelModalidad(value: string) {
+  if (value === "alquiler") return "Alquiler";
+  if (value === "venta") return "Venta";
+  return value;
+}
+
+type Row = Record<MaquinasClienteCampoId, string>;
+
 export async function GET(req: NextRequest) {
   const session = await getSession();
   if (!session || session.rol !== "admin") {
@@ -34,6 +47,10 @@ export async function GET(req: NextRequest) {
   const clienteRaw = Number(req.nextUrl.searchParams.get("cliente"));
   const clienteId =
     Number.isInteger(clienteRaw) && clienteRaw > 0 ? clienteRaw : null;
+  const campos = resolveMaquinasClienteCampos(
+    req.nextUrl.searchParams.getAll("campo")
+  );
+  const columnas = maquinasClienteColumnas(campos);
 
   const unidades = await prismaPg.clienteMaquina.findMany({
     where: {
@@ -43,26 +60,42 @@ export async function GET(req: NextRequest) {
     select: {
       numeroSerie: true,
       sitio: true,
+      direccion: true,
       ordenCompra: true,
+      numeroRemito: true,
       fechaCompra: true,
       fechaFabricacion: true,
+      modalidad: true,
+      anydesk: true,
+      serieCompu: true,
+      serieCamara: true,
+      serieEcoflow: true,
+      seriePistola: true,
       cliente: { select: { nombre: true, empresa: true } },
       maquina: { select: { marca: true, modelo: true } },
     },
   });
 
-  const rows = unidades
+  const rows: Row[] = unidades
     .map((unidad) => ({
       cliente: clienteLabel(unidad.cliente),
       marca: unidad.maquina.marca?.trim() || "",
       modelo: unidad.maquina.modelo?.trim() || "",
       serie: unidad.numeroSerie,
       sitio: unidad.sitio?.trim() || "",
+      direccion: unidad.direccion?.trim() || "",
       ordenCompra: unidad.ordenCompra?.trim() || "",
+      numeroRemito: unidad.numeroRemito?.trim() || "",
       fecha: fechaCompra(unidad.fechaCompra),
       entrega: marcaEsCubiscan(unidad.maquina.marca)
         ? fechaCompra(unidad.fechaFabricacion)
         : "",
+      modalidad: labelModalidad(unidad.modalidad),
+      anydesk: unidad.anydesk?.trim() || "",
+      serieCompu: unidad.serieCompu?.trim() || "",
+      serieCamara: unidad.serieCamara?.trim() || "",
+      serieEcoflow: unidad.serieEcoflow?.trim() || "",
+      seriePistola: unidad.seriePistola?.trim() || "",
     }))
     .sort((a, b) => {
       const byCliente = a.cliente.localeCompare(b.cliente, "es");
@@ -77,21 +110,18 @@ export async function GET(req: NextRequest) {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "AGH Service";
   const sheet = workbook.addWorksheet("Máquinas por cliente");
-  sheet.columns = [
-    { header: "Cliente", key: "cliente", width: 32 },
-    { header: "Marca", key: "marca", width: 18 },
-    { header: "Modelo", key: "modelo", width: 22 },
-    { header: "Nro. de serie", key: "serie", width: 20 },
-    { header: "Sitio", key: "sitio", width: 28 },
-    { header: "Nro. de orden de compra", key: "ordenCompra", width: 24 },
-    { header: "Fecha de compra", key: "fecha", width: 18 },
-    { header: "Fecha de entrega", key: "entrega", width: 18 },
-  ];
-  sheet.addRows(rows);
+  sheet.columns = columnas;
+  sheet.addRows(
+    rows.map((row) => {
+      const out: Record<string, string> = {};
+      for (const campo of campos) out[campo] = row[campo];
+      return out;
+    })
+  );
   sheet.getRow(1).font = { bold: true };
   sheet.autoFilter = {
     from: { row: 1, column: 1 },
-    to: { row: 1, column: 8 },
+    to: { row: 1, column: columnas.length },
   };
   sheet.views = [{ state: "frozen", ySplit: 1 }];
 
