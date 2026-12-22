@@ -47,6 +47,12 @@ import {
   machineName,
   mantenimientoTitulo,
 } from "@/lib/utils";
+import {
+  escaneosPorClienteDeSerie,
+  formatBultos,
+  formatEscaneos,
+  formatUltimoEscaneo,
+} from "@/lib/escaneos";
 
 export const dynamic = "force-dynamic";
 
@@ -128,7 +134,31 @@ export default async function MaquinaDetallePage({
     stock && marcaEsCubiscan(unidad.maquina.marca)
       ? await listCalibracionFotos(stock.id)
       : [];
-  const cliente = await getCliente(unidad.idCliente);
+  const [cliente, escaneosPorCliente] = await Promise.all([
+    getCliente(unidad.idCliente),
+    escaneosPorClienteDeSerie(unidad.numeroSerie),
+  ]);
+  const clientesEscaneoMap = await getClientesMap(
+    escaneosPorCliente.flatMap((row) =>
+      row.clienteId == null ? [] : [row.clienteId]
+    )
+  );
+  const totalEscaneos = escaneosPorCliente.reduce(
+    (sum, row) => sum + row.escaneos,
+    0
+  );
+  const totalBultos = escaneosPorCliente.reduce(
+    (sum, row) => sum + row.bultos,
+    0
+  );
+  const ultimoEscaneo = escaneosPorCliente.reduce<string | null>(
+    (max, row) => {
+      if (!row.ultimo) return max;
+      if (!max || row.ultimo > max) return row.ultimo;
+      return max;
+    },
+    null
+  );
   const update = updateMaquina.bind(null, unidad.id);
   const remove = deleteMaquina.bind(null, unidad.id);
   const liberar = liberarMaquinaAlquiler.bind(null, unidad.id);
@@ -538,6 +568,65 @@ export default async function MaquinaDetallePage({
         </div>
 
         <div className="space-y-4">
+          <Panel>
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h3 className="brand-font text-lg font-semibold text-white">
+                  Escaneos por cliente
+                </h3>
+                <p className="mt-1 text-sm text-[var(--ink-muted)]">
+                  Serie {unidad.numeroSerie}. Incluye asignaciones anteriores de
+                  esta máquina.
+                </p>
+              </div>
+              <p className="text-sm font-medium text-white">
+                {formatEscaneos(totalEscaneos)} · {formatBultos(totalBultos)}
+                {ultimoEscaneo
+                  ? ` · último ${formatUltimoEscaneo(ultimoEscaneo)}`
+                  : ""}
+              </p>
+            </div>
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Cliente</th>
+                    <th>Escaneos</th>
+                    <th>Bultos</th>
+                    <th>Último escaneo</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {escaneosPorCliente.map((row) => {
+                    const rowCliente =
+                      row.clienteId == null
+                        ? null
+                        : clientesEscaneoMap.get(row.clienteId);
+                    return (
+                      <tr key={row.clienteId ?? "sin-cliente"}>
+                        <td>
+                          {row.clienteId == null ? (
+                            "Sin cliente"
+                          ) : (
+                            <Link
+                              href={`/clientes/${row.clienteId}`}
+                              className="hover:text-[var(--accent)]"
+                            >
+                              {clienteLabel(rowCliente)}
+                            </Link>
+                          )}
+                        </td>
+                        <td>{row.escaneos.toLocaleString("es-AR")}</td>
+                        <td>{row.bultos.toLocaleString("es-AR")}</td>
+                        <td>{formatUltimoEscaneo(row.ultimo)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </Panel>
+
           {esAlquiler && alquilerActivo && !liberada ? (
             <Panel>
               <h3 className="brand-font mb-1 text-lg font-semibold text-white">

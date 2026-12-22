@@ -19,6 +19,13 @@ import {
   machineName,
   mantenimientoTitulo,
 } from "@/lib/utils";
+import {
+  conteoEscaneos,
+  countEscaneosPorInstalacion,
+  formatBultos,
+  formatEscaneos,
+  formatUltimoEscaneo,
+} from "@/lib/escaneos";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +50,10 @@ export default async function PortalMaquinaPage({
 
   if (!unidad) notFound();
 
+  const escaneosMap = await countEscaneosPorInstalacion(
+    [unidad.id],
+    session.clienteId!
+  );
   const estado = equipoEstado(unidad.mantenimientos);
 
   return (
@@ -92,6 +103,26 @@ export default async function PortalMaquinaPage({
             <div className="flex justify-between gap-3 border-b border-[var(--line)] pb-2">
               <dt className="text-[var(--ink-muted)]">Nro. de serie</dt>
               <dd className="font-mono text-white">{unidad.numeroSerie}</dd>
+            </div>
+            <div className="flex justify-between gap-3 border-b border-[var(--line)] pb-2">
+              <dt className="text-[var(--ink-muted)]">Escaneos</dt>
+              <dd className="text-white">
+                {formatEscaneos(conteoEscaneos(escaneosMap, unidad.id).escaneos)}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-3 border-b border-[var(--line)] pb-2">
+              <dt className="text-[var(--ink-muted)]">Bultos</dt>
+              <dd className="text-white">
+                {formatBultos(conteoEscaneos(escaneosMap, unidad.id).bultos)}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-3 border-b border-[var(--line)] pb-2">
+              <dt className="text-[var(--ink-muted)]">Último escaneo</dt>
+              <dd className="text-white">
+                {formatUltimoEscaneo(
+                  conteoEscaneos(escaneosMap, unidad.id).ultimo
+                )}
+              </dd>
             </div>
             <div className="flex justify-between gap-3 border-b border-[var(--line)] pb-2">
               <dt className="text-[var(--ink-muted)]">Sitio</dt>

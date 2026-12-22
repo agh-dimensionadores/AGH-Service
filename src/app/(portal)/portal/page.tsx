@@ -16,6 +16,11 @@ import {
   labelEstado,
   machineName,
 } from "@/lib/utils";
+import {
+  conteoEscaneos,
+  countEscaneosPorInstalacion,
+  formatEscaneosYBultos,
+} from "@/lib/escaneos";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +47,10 @@ export default async function PortalHomePage() {
       },
     }),
   ]);
+  const escaneosMap = await countEscaneosPorInstalacion(
+    unidades.map((u) => u.id),
+    clienteId
+  );
 
   return (
     <div>
@@ -121,6 +130,11 @@ export default async function PortalHomePage() {
                       </p>
                       <p className="font-mono text-xs text-[var(--ink-muted)]">
                         ID {unidad.id} · {unidad.numeroSerie}
+                      </p>
+                      <p className="mt-1 text-xs text-[var(--ink-muted)]">
+                        {formatEscaneosYBultos(
+                          conteoEscaneos(escaneosMap, unidad.id)
+                        )}
                       </p>
                     </div>
                     <Badge tone={estadoTone(estado)}>

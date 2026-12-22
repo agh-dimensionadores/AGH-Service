@@ -28,6 +28,11 @@ import {
   machineName,
   mantenimientoTitulo,
 } from "@/lib/utils";
+import {
+  conteoEscaneos,
+  countEscaneosPorInstalacion,
+  formatEscaneosYBultos,
+} from "@/lib/escaneos";
 
 export const dynamic = "force-dynamic";
 
@@ -68,6 +73,11 @@ export default async function ClienteDetallePage({
       select: { id: true, email: true, nombre: true, creadoEn: true },
     }),
   ]);
+
+  const escaneosMap = await countEscaneosPorInstalacion(
+    unidades.map((u) => u.id),
+    cliente.id
+  );
 
   const update = updateCliente.bind(null, cliente.id);
   const remove = deleteCliente.bind(null, cliente.id);
@@ -222,6 +232,10 @@ export default async function ClienteDetallePage({
                         <p className="mt-1 text-sm text-[var(--ink-muted)]">
                           Nro. serie: {unidad.numeroSerie}
                           {unidad.sitio ? ` · ${unidad.sitio}` : ""}
+                          {" · "}
+                          {formatEscaneosYBultos(
+                            conteoEscaneos(escaneosMap, unidad.id)
+                          )}
                         </p>
                         <div className="mt-2 flex flex-wrap gap-2 text-xs">
                           <span className="rounded-md border border-[var(--accent)] bg-[rgba(182,255,59,0.1)] px-2 py-1 font-mono text-[var(--accent)]">

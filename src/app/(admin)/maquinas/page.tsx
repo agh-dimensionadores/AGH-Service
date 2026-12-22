@@ -19,6 +19,12 @@ import {
   machineName,
 } from "@/lib/utils";
 import { marcaUsaStock } from "@/lib/marcas";
+import {
+  conteoEscaneos,
+  countEscaneosPorInstalacion,
+  formatEscaneosYBultos,
+  formatUltimoEscaneo,
+} from "@/lib/escaneos";
 
 export const dynamic = "force-dynamic";
 
@@ -139,7 +145,10 @@ export default async function MaquinasPage({
     // Equipos asignados: no se filtran por favoritos
   }
 
-  const clientesMap = await getClientesMap(unidades.map((u) => u.idCliente));
+  const [clientesMap, escaneosMap] = await Promise.all([
+    getClientesMap(unidades.map((u) => u.idCliente)),
+    countEscaneosPorInstalacion(unidades.map((u) => u.id)),
+  ]);
 
   if (q) {
     const asId = Number(q);
@@ -412,6 +421,9 @@ export default async function MaquinasPage({
                     <th className="hidden md:table-cell">Cliente</th>
                     <th>Estado</th>
                     <th>Trabajos</th>
+                    <th>Escaneos</th>
+                    <th>Bultos</th>
+                    <th>Último escaneo</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -449,6 +461,27 @@ export default async function MaquinasPage({
                           </Badge>
                         </td>
                         <td>{unidad._count.mantenimientos}</td>
+                        <td
+                          title={formatEscaneosYBultos(
+                            conteoEscaneos(escaneosMap, unidad.id)
+                          )}
+                        >
+                          {conteoEscaneos(
+                            escaneosMap,
+                            unidad.id
+                          ).escaneos.toLocaleString("es-AR")}
+                        </td>
+                        <td>
+                          {conteoEscaneos(
+                            escaneosMap,
+                            unidad.id
+                          ).bultos.toLocaleString("es-AR")}
+                        </td>
+                        <td className="text-[var(--ink-muted)]">
+                          {formatUltimoEscaneo(
+                            conteoEscaneos(escaneosMap, unidad.id).ultimo
+                          )}
+                        </td>
                       </tr>
                     );
                   })}
