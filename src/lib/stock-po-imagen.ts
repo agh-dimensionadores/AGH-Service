@@ -2,16 +2,7 @@ import { Prisma } from "@prisma/client-pg";
 import { prismaPg } from "@/lib/prisma";
 import { MAX_FOTO_UNIDAD_BYTES, readUploadedImage } from "@/lib/uploads";
 
-export async function ensureStockPoImagenColumns() {
-  await prismaPg.$executeRawUnsafe(`
-    ALTER TABLE maquinas_stock
-      ADD COLUMN IF NOT EXISTS po_imagen BYTEA,
-      ADD COLUMN IF NOT EXISTS po_imagen_mime VARCHAR(50)
-  `);
-}
-
 export async function stockHasPoImagen(stockId: number): Promise<boolean> {
-  await ensureStockPoImagenColumns();
   const rows = await prismaPg.$queryRaw<{ ok: boolean }[]>`
     SELECT (po_imagen IS NOT NULL) AS ok
     FROM maquinas_stock
@@ -27,7 +18,6 @@ export async function listStockPoImagenFlags(
   const map = new Map<number, boolean>();
   const unique = [...new Set(stockIds.filter((id) => Number.isInteger(id) && id > 0))];
   if (!unique.length) return map;
-  await ensureStockPoImagenColumns();
   const rows = await prismaPg.$queryRaw<{ id: number; ok: boolean }[]>`
     SELECT id, (po_imagen IS NOT NULL) AS ok
     FROM maquinas_stock
@@ -40,7 +30,6 @@ export async function listStockPoImagenFlags(
 export async function getStockPoImagen(
   stockId: number
 ): Promise<{ imagen: Buffer; imagenMime: string } | null> {
-  await ensureStockPoImagenColumns();
   const rows = await prismaPg.$queryRaw<
     { po_imagen: Buffer; po_imagen_mime: string | null }[]
   >`
@@ -58,8 +47,6 @@ export async function getStockPoImagen(
 }
 
 export async function saveStockPoImagen(stockId: number, formData: FormData) {
-  await ensureStockPoImagenColumns();
-
   const quitar = formData.get("quitarPoImagen");
   if (quitar === "1" || quitar === "on") {
     await prismaPg.$executeRaw`

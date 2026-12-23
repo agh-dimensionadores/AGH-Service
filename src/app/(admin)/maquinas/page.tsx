@@ -25,6 +25,7 @@ import {
   formatEscaneosYBultos,
   formatUltimoEscaneo,
 } from "@/lib/escaneos";
+import type { Prisma } from "@prisma/client-pg";
 
 export const dynamic = "force-dynamic";
 
@@ -39,11 +40,6 @@ function chipClass(active: boolean) {
   return active
     ? "rounded-lg border border-[var(--accent)] bg-[rgba(182,255,59,0.12)] px-3 py-1.5 text-sm font-medium text-[var(--accent)]"
     : "rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm text-[var(--ink-muted)] hover:border-[rgba(182,255,59,0.35)] hover:text-white";
-}
-
-function matchesQ(haystack: string | null | undefined, q: string) {
-  if (!haystack) return false;
-  return haystack.toLowerCase().includes(q.toLowerCase());
 }
 
 function maquinasHref(opts: {
@@ -86,8 +82,73 @@ export default async function MaquinasPage({
   const verTodas = vistaParam === "todas" || Boolean(marcaActiva) || Boolean(q);
   const verFavoritas = !verTodas;
 
-  const [catalogoAll, unidadesAll, stockDisponible] = await Promise.all([
+  const asId = Number(q);
+  const matchId = Boolean(q) && Number.isInteger(asId) && asId > 0;
+  const hayFavoritos = (await prismaPg.maquina.count({
+    where: { favorito: true },
+  })) > 0;
+
+  const catalogAnd: Prisma.MaquinaWhereInput[] = [];
+  if (marcaActiva) {
+    catalogAnd.push({
+      marca: { equals: marcaActiva, mode: "insensitive" },
+    });
+  } else if (verFavoritas && hayFavoritos) {
+    catalogAnd.push({ favorito: true });
+  }
+  if (q) {
+    catalogAnd.push({
+      OR: [
+        { marca: { contains: q, mode: "insensitive" } },
+        { modelo: { contains: q, mode: "insensitive" } },
+        ...(matchId ? [{ idmachine: asId }] : []),
+      ],
+    });
+  }
+  const catalogWhere: Prisma.MaquinaWhereInput | undefined = catalogAnd.length
+    ? { AND: catalogAnd }
+    : undefined;
+
+  const unidadAnd: Prisma.ClienteMaquinaWhereInput[] = [{ liberadaEn: null }];
+  if (marcaActiva) {
+    unidadAnd.push({
+      maquina: { marca: { equals: marcaActiva, mode: "insensitive" } },
+    });
+  }
+  if (q) {
+    const clientesMatch = await prismaPg.cliente.findMany({
+      where: {
+        OR: [
+          { nombre: { contains: q, mode: "insensitive" } },
+          { empresa: { contains: q, mode: "insensitive" } },
+        ],
+      },
+      select: { id: true },
+    });
+    const clienteIds = clientesMatch.map((c) => c.id);
+    unidadAnd.push({
+      OR: [
+        { numeroSerie: { contains: q, mode: "insensitive" } },
+        { sitio: { contains: q, mode: "insensitive" } },
+        {
+          maquina: {
+            OR: [
+              { marca: { contains: q, mode: "insensitive" } },
+              { modelo: { contains: q, mode: "insensitive" } },
+              ...(matchId ? [{ idmachine: asId }] : []),
+            ],
+          },
+        },
+        ...(clienteIds.length ? [{ idCliente: { in: clienteIds } }] : []),
+        ...(matchId ? [{ id: asId }, { idMaquina: asId }] : []),
+      ],
+    });
+  }
+  const unidadWhere: Prisma.ClienteMaquinaWhereInput = { AND: unidadAnd };
+
+  const [catalogo, totalUnidades, stockDisponible] = await Promise.all([
     prismaPg.maquina.findMany({
+      where: catalogWhere,
       orderBy: [{ marca: "asc" }, { modelo: "asc" }],
       select: {
         idmachine: true,
@@ -99,24 +160,7 @@ export default async function MaquinasPage({
         _count: { select: { instalaciones: { where: { liberadaEn: null } } } },
       },
     }),
-    prismaPg.clienteMaquina.findMany({
-      where: { liberadaEn: null },
-      orderBy: { fechaCreacion: "desc" },
-      include: {
-        maquina: {
-          select: {
-            idmachine: true,
-            marca: true,
-            modelo: true,
-            imagenMime: true,
-            imagenUpdatedAt: true,
-            favorito: true,
-          },
-        },
-        mantenimientos: { select: { estado: true } },
-        _count: { select: { mantenimientos: true } },
-      },
-    }),
+    prismaPg.clienteMaquina.count({ where: unidadWhere }),
     prismaPg.maquinaStock.groupBy({
       by: ["idMaquina"],
       where: { estado: "disponible" },
@@ -128,64 +172,36 @@ export default async function MaquinasPage({
     stockDisponible.map((s) => [s.idMaquina, s._count._all])
   );
 
-  const hayFavoritos = catalogoAll.some((item) => item.favorito);
-
-  let catalogo = catalogoAll;
-  let unidades = unidadesAll;
-
-  if (marcaActiva) {
-    catalogo = catalogoAll.filter(
-      (item) => normalizeMarca(item.marca) === normalizeMarca(marcaActiva)
-    );
-    unidades = unidadesAll.filter(
-      (u) => normalizeMarca(u.maquina.marca) === normalizeMarca(marcaActiva)
-    );
-  } else if (verFavoritas && hayFavoritos) {
-    catalogo = catalogoAll.filter((item) => item.favorito);
-    // Equipos asignados: no se filtran por favoritos
-  }
-
-  const [clientesMap, escaneosMap] = await Promise.all([
-    getClientesMap(unidades.map((u) => u.idCliente)),
-    countEscaneosPorInstalacion(unidades.map((u) => u.id)),
-  ]);
-
-  if (q) {
-    const asId = Number(q);
-    const matchId = Number.isInteger(asId) && asId > 0;
-    catalogo = catalogo.filter(
-      (item) =>
-        matchesQ(item.marca, q) ||
-        matchesQ(item.modelo, q) ||
-        matchesQ(`${item.marca} ${item.modelo ?? ""}`, q) ||
-        (matchId && item.idmachine === asId)
-    );
-    unidades = unidades.filter((u) => {
-      const cliente = clientesMap.get(u.idCliente);
-      return (
-        matchesQ(u.maquina.marca, q) ||
-        matchesQ(u.maquina.modelo, q) ||
-        matchesQ(`${u.maquina.marca} ${u.maquina.modelo ?? ""}`, q) ||
-        matchesQ(u.numeroSerie, q) ||
-        matchesQ(u.sitio, q) ||
-        matchesQ(cliente?.nombre, q) ||
-        matchesQ(cliente?.empresa, q) ||
-        matchesQ(clienteLabel(cliente), q) ||
-        (matchId && (u.id === asId || u.idMaquina === asId))
-      );
-    });
-  }
-
-  const totalUnidades = unidades.length;
   const totalPages = Math.max(1, Math.ceil(totalUnidades / PAGE_SIZE));
   const pageNum = Math.min(
     Math.max(1, Number.parseInt(pageRaw || "1", 10) || 1),
     totalPages
   );
-  const unidadesPage = unidades.slice(
-    (pageNum - 1) * PAGE_SIZE,
-    pageNum * PAGE_SIZE
-  );
+  const unidadesPage = await prismaPg.clienteMaquina.findMany({
+    where: unidadWhere,
+    orderBy: { fechaCreacion: "desc" },
+    skip: (pageNum - 1) * PAGE_SIZE,
+    take: PAGE_SIZE,
+    include: {
+      maquina: {
+        select: {
+          idmachine: true,
+          marca: true,
+          modelo: true,
+          imagenMime: true,
+          imagenUpdatedAt: true,
+          favorito: true,
+        },
+      },
+      mantenimientos: { select: { estado: true } },
+      _count: { select: { mantenimientos: true } },
+    },
+  });
+
+  const [clientesMap, escaneosMap] = await Promise.all([
+    getClientesMap(unidadesPage.map((u) => u.idCliente)),
+    countEscaneosPorInstalacion(unidadesPage.map((u) => u.id)),
+  ]);
 
   const listHrefBase = {
     q: q || undefined,

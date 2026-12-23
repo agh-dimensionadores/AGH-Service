@@ -4,28 +4,9 @@ import { MAX_FOTOS_ORDEN_COMPRA, readUploadedOrdenCompra } from "@/lib/uploads";
 
 export type OrdenCompraFotoMeta = { id: number; mime: string };
 
-export async function ensureOrdenCompraFotosTable() {
-  await prismaPg.$executeRawUnsafe(`
-    CREATE TABLE IF NOT EXISTS clientes_maquinas_oc_fotos (
-      id SERIAL PRIMARY KEY,
-      id_cliente_maquina INTEGER NOT NULL
-        REFERENCES clientes_maquinas(id) ON DELETE CASCADE,
-      imagen BYTEA NOT NULL,
-      imagen_mime VARCHAR(50) NOT NULL,
-      orden INTEGER NOT NULL DEFAULT 0,
-      creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    )
-  `);
-  await prismaPg.$executeRawUnsafe(`
-    CREATE INDEX IF NOT EXISTS clientes_maquinas_oc_fotos_unidad_idx
-      ON clientes_maquinas_oc_fotos (id_cliente_maquina)
-  `);
-}
-
 export async function listOrdenCompraFotos(
   idClienteMaquina: number
 ): Promise<OrdenCompraFotoMeta[]> {
-  await ensureOrdenCompraFotosTable();
   return prismaPg.$queryRaw<OrdenCompraFotoMeta[]>`
     SELECT id, imagen_mime AS mime
     FROM clientes_maquinas_oc_fotos
@@ -38,7 +19,6 @@ export async function getOrdenCompraFoto(
   idClienteMaquina: number,
   fotoId: number
 ): Promise<{ imagen: Buffer; imagenMime: string } | null> {
-  await ensureOrdenCompraFotosTable();
   const rows = await prismaPg.$queryRaw<
     { imagen: Buffer; imagen_mime: string }[]
   >`
@@ -56,8 +36,6 @@ export async function saveOrdenCompraFotos(
   idClienteMaquina: number,
   formData: FormData
 ) {
-  await ensureOrdenCompraFotosTable();
-
   const quitar = formData
     .getAll("quitarFotoOrdenCompra")
     .map((v) => Number(v))

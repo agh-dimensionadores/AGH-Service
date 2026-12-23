@@ -8,28 +8,9 @@ import {
 
 export type CalibracionFotoMeta = { id: number };
 
-export async function ensureCalibracionFotosTable() {
-  await prismaPg.$executeRawUnsafe(`
-    CREATE TABLE IF NOT EXISTS maquinas_stock_calibracion_fotos (
-      id SERIAL PRIMARY KEY,
-      id_stock INTEGER NOT NULL
-        REFERENCES maquinas_stock(id) ON DELETE CASCADE,
-      imagen BYTEA NOT NULL,
-      imagen_mime VARCHAR(50) NOT NULL,
-      orden INTEGER NOT NULL DEFAULT 0,
-      creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    )
-  `);
-  await prismaPg.$executeRawUnsafe(`
-    CREATE INDEX IF NOT EXISTS maquinas_stock_calibracion_fotos_stock_idx
-      ON maquinas_stock_calibracion_fotos (id_stock)
-  `);
-}
-
 export async function listCalibracionFotos(
   stockId: number
 ): Promise<CalibracionFotoMeta[]> {
-  await ensureCalibracionFotosTable();
   return prismaPg.$queryRaw<CalibracionFotoMeta[]>`
     SELECT id
     FROM maquinas_stock_calibracion_fotos
@@ -44,7 +25,6 @@ export async function listCalibracionFotosMap(
   const map = new Map<number, CalibracionFotoMeta[]>();
   const unique = [...new Set(stockIds.filter((id) => Number.isInteger(id) && id > 0))];
   if (!unique.length) return map;
-  await ensureCalibracionFotosTable();
   const rows = await prismaPg.$queryRaw<{ id: number; id_stock: number }[]>`
     SELECT id, id_stock
     FROM maquinas_stock_calibracion_fotos
@@ -63,7 +43,6 @@ export async function getCalibracionFoto(
   stockId: number,
   fotoId: number
 ): Promise<{ imagen: Buffer; imagenMime: string } | null> {
-  await ensureCalibracionFotosTable();
   const rows = await prismaPg.$queryRaw<
     { imagen: Buffer; imagen_mime: string }[]
   >`
@@ -78,8 +57,6 @@ export async function getCalibracionFoto(
 }
 
 export async function saveCalibracionFotos(stockId: number, formData: FormData) {
-  await ensureCalibracionFotosTable();
-
   const quitar = formData
     .getAll("quitarFotoCalibracion")
     .map((v) => Number(v))

@@ -22,12 +22,39 @@ import type { Prisma } from "@prisma/client-pg";
 
 export const dynamic = "force-dynamic";
 
+const PAGE_SIZE = 20;
+
+function mantenimientosHref(opts: {
+  q?: string;
+  estado?: string;
+  marca?: string;
+  page?: number;
+}) {
+  const params = new URLSearchParams();
+  if (opts.q) params.set("q", opts.q);
+  if (opts.estado) params.set("estado", opts.estado);
+  if (opts.marca) params.set("marca", opts.marca);
+  if (opts.page && opts.page > 1) params.set("page", String(opts.page));
+  const s = params.toString();
+  return s ? `/mantenimientos?${s}` : "/mantenimientos";
+}
+
 export default async function MantenimientosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; estado?: string; marca?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    estado?: string;
+    marca?: string;
+    page?: string;
+  }>;
 }) {
-  const { q: qRaw, estado: estadoRaw, marca: marcaRaw } = await searchParams;
+  const {
+    q: qRaw,
+    estado: estadoRaw,
+    marca: marcaRaw,
+    page: pageRaw,
+  } = await searchParams;
   const q = (qRaw || "").trim();
   const marca = (marcaRaw || "").trim();
   const estado =
@@ -114,11 +141,24 @@ export default async function MantenimientosPage({
   const where: Prisma.ClienteMantenimientoWhereInput | undefined =
     andFilters.length ? { AND: andFilters } : undefined;
 
+  const totalItems = await prismaPg.clienteMantenimiento.count({ where });
+  const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+  const pageNum = Math.min(
+    Math.max(1, Number.parseInt(pageRaw || "1", 10) || 1),
+    totalPages
+  );
+
   const items = await prismaPg.clienteMantenimiento.findMany({
     where,
     orderBy: { solicitado: "desc" },
+    skip: (pageNum - 1) * PAGE_SIZE,
+    take: PAGE_SIZE,
     include: {
-      instalacion: { include: { maquina: true } },
+      instalacion: {
+        include: {
+          maquina: { select: { marca: true, modelo: true } },
+        },
+      },
     },
   });
   const clientesMap = await getClientesMap(
@@ -128,6 +168,11 @@ export default async function MantenimientosPage({
   );
 
   const hayFiltros = Boolean(q || estado || marca);
+  const listHrefBase = {
+    q: q || undefined,
+    estado: estado || undefined,
+    marca: marca || undefined,
+  };
 
   return (
     <div>
@@ -213,10 +258,11 @@ export default async function MantenimientosPage({
       ) : (
         <>
           <p className="mb-3 text-sm text-[var(--ink-muted)]">
-            {items.length} resultado{items.length === 1 ? "" : "s"}
+            {totalItems} resultado{totalItems === 1 ? "" : "s"}
             {q ? ` para “${q}”` : ""}
             {marca ? ` · ${marca}` : ""}
             {estado ? ` · ${labelEstado(estado)}` : ""}
+            {totalPages > 1 ? ` · página ${pageNum} de ${totalPages}` : ""}
           </p>
           <div className="table-wrap">
             <table className="data-table">
@@ -282,6 +328,47 @@ export default async function MantenimientosPage({
               </tbody>
             </table>
           </div>
+
+          {totalPages > 1 ? (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-[var(--ink-muted)]">
+                {(pageNum - 1) * PAGE_SIZE + 1}–
+                {Math.min(pageNum * PAGE_SIZE, totalItems)} de {totalItems}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {pageNum > 1 ? (
+                  <Link
+                    href={mantenimientosHref({
+                      ...listHrefBase,
+                      page: pageNum - 1,
+                    })}
+                    className="btn-ghost"
+                  >
+                    Anterior
+                  </Link>
+                ) : (
+                  <span className="btn-ghost pointer-events-none opacity-40">
+                    Anterior
+                  </span>
+                )}
+                {pageNum < totalPages ? (
+                  <Link
+                    href={mantenimientosHref({
+                      ...listHrefBase,
+                      page: pageNum + 1,
+                    })}
+                    className="btn-primary"
+                  >
+                    Siguiente
+                  </Link>
+                ) : (
+                  <span className="btn-primary pointer-events-none opacity-40">
+                    Siguiente
+                  </span>
+                )}
+              </div>
+            </div>
+          ) : null}
         </>
       )}
     </div>
